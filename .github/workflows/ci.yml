@@ -12,10 +12,17 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request cancels the run it supersedes; runs on the main and develop branches and
+# the weekly run are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: PHP ${{ matrix.php }} ${{ matrix.deps }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     strategy:
       fail-fast: false
@@ -43,8 +50,10 @@ jobs:
           # lets DBAL build a platform without a server.
           # zip arrives via coolms/core-application, whose bundle archiver
           # requires ext-zip. A transitive platform requirement is still a
-          # requirement: composer refuses the install without it.
-          extensions: none, ctype, dom, filter, json, libxml, mbstring, tokenizer, xml, xmlwriter, curl, phar, pdo, pdo_sqlite, zip
+          # requirement: composer refuses the install without it. simplexml is
+          # this package's own: Doctrine reads the entity mapping it registers
+          # as XML (declared in composer.json, so the two cannot drift).
+          extensions: none, ctype, dom, filter, json, libxml, mbstring, tokenizer, xml, xmlwriter, curl, phar, pdo, pdo_sqlite, simplexml, zip
 
       - name: Validate composer.json
         run: composer validate --strict
@@ -111,6 +120,7 @@ jobs:
           WITH="$WITH --with coolms/core-bundle:2.0.x-dev"
           WITH="$WITH --with coolms/core-doctrine:2.0.x-dev"
           WITH="$WITH --with coolms/entity:2.0.x-dev"
+          WITH="$WITH --with coolms/entity-application:2.0.x-dev"
           WITH="$WITH --with coolms/entity-bundle:2.0.x-dev"
           WITH="$WITH --with coolms/entity-doctrine:2.0.x-dev"
           WITH="$WITH --with coolms/field:2.0.x-dev"
@@ -131,6 +141,7 @@ jobs:
   boundary:
     name: No application code
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -145,3 +156,46 @@ jobs:
             exit 1
           fi
           echo "confirmed: no application namespace in src/"
+
+  static:
+    name: PHPStan (level 8) and code style
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      # The versions the platform's own checks run, so a file reads the same here and there.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: phpstan:2.2.13, php-cs-fixer:3.95.24
+
+      # The lockstep siblings from the generation branch, exactly as the test job above resolves them:
+      # against the newest alpha tags, PHPStan would read classes this branch no longer matches.
+      - name: Install dependencies
+        run: |
+          composer config minimum-stability dev
+          composer config prefer-stable true
+          composer update --prefer-dist --no-interaction --no-progress \
+            --with coolms/core-application:2.0.x-dev \
+            --with coolms/core-bundle:2.0.x-dev \
+            --with coolms/core-doctrine:2.0.x-dev \
+            --with coolms/core:2.0.x-dev \
+            --with coolms/entity-bundle:2.0.x-dev \
+            --with coolms/entity-doctrine:2.0.x-dev \
+            --with coolms/entity:2.0.x-dev \
+            --with coolms/field-doctrine:2.0.x-dev \
+            --with coolms/field:2.0.x-dev
+
+      - name: PHPStan
+        run: phpstan analyse --no-progress --memory-limit=1G
+
+      # A dry run: the check reports the drift and fails; it never rewrites a file.
+      - name: Code style
+        run: php-cs-fixer fix --dry-run --diff
+
+  # README, a LICENSE matching the manifest, and CHANGELOG (coolms/.github's basic-files.yml), pinned to a commit.
+  basic-files:
+    uses: coolms/.github/.github/workflows/basic-files.yml@595d36957a135e7d753abe34ca1ce90a0a6f2215

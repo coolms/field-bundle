@@ -3,13 +3,78 @@
 All notable changes to `coolms/field-bundle` are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Versioning is described in `CONTRIBUTING.md` -- read it before assuming what a
-major number means here.
+Versioning is described in the [CoolMS contributing guide](https://github.com/coolms/.github/blob/develop/CONTRIBUTING.md)
+-- read it before assuming what a major number means here.
 
 Every entry in this file was written in the same commit as the change it
 describes. Nothing here is reconstructed.
 
-## Unreleased
+## 2.0.0-alpha3 - 2026-10-17
+
+### Changed: every coolms requirement names the release this one is built against
+
+coolms/core 2.0.0-alpha4, coolms/core-application 2.0.0-alpha3,
+coolms/core-bundle 2.0.0-alpha7, coolms/entity 2.0.0-alpha5,
+coolms/entity-bundle 2.0.0-alpha6, coolms/field 2.0.0-alpha2 and
+coolms/field-doctrine 2.0.0-alpha2, or later. At `^2.0` the lowest versions
+still used their earlier namespaces, and the bundles before these releases do
+not register what this one's surface asks for, so an older sibling installed
+beside it would leave classes undefined or the container uncompiled.
+
+### Fixed
+
+- The extension registers the API surface itself: the three resources, every
+  state provider and processor they name (the reorder and delete-by-alias
+  processors and the constraint-metadata provider among them, which nothing
+  registered), the label writer the processors use and the constraint registry.
+  An application that installs the bundle serves `/field/definitions`,
+  `/field/form-types` and `/dynamic-entity/constraints` without a service scan of
+  its own; the README section that asked for one is gone.
+- The built-in form-type provider carries its tag by name. It was tagged only by
+  an application's scan, so without one the form-type list came back empty.
+- Constraint-metadata providers are collected by autoconfiguration, as the
+  form-type and widget providers are.
+- A test kernel with only the bundles this package requires, and nothing of the
+  application's own, serves each route.
+- `ext-simplexml` is required: Doctrine reads the entity mapping this bundle
+  registers as XML, and the extension it needs was declared by nothing.
+
+### Added
+
+- README.md: what the extension registers, how fields declared in configuration
+  are imported and pruned, where an override is written, and what it requires.
+
+## 2.0.0-alpha2 - 2026-10-07
+
+### Changed
+
+- **A cache warm-up no longer deletes field definitions.**
+  `FieldDefinitionSyncWarmer` used to delete, on every warm-up, the rows it had
+  marked (`options.system`) that no YAML declares any more. Warm-up runs on
+  every rebuild, and a warmer is seen by nothing that holds destructive
+  commands to their rule. The warmer now only refreshes the rows it owns; a row
+  whose YAML is gone stays until `coolms:field:prune-undeclared` deletes it.
+
+### Added
+
+- `coolms:field:prune-undeclared` and `Maintenance\UndeclaredDefinitionPruner`:
+  the deletion the warmer ran, under the destructive-command rule -- a dry run
+  unless `--execute`, a refusal under `--no-interaction` without `--force`, and
+  "N of M field definition(s)" in every report. The rule is the warmer's,
+  unchanged: only marked rows, never for an alias that declares nothing, never
+  a native column's name.
+
+### Security
+
+- `options.system` is no longer client-writable through the field-definition
+  API. It is `FieldDefinitionSyncWarmer`'s ownership marker: a row carrying it
+  is re-applied from YAML on every warm-up and **deleted** once no YAML declares
+  it. `DefinitionResource::applyTo()` copied the request's `options` bag onto
+  the row whole, so a create or an update could set the marker -- scheduling
+  that field's deletion for the next `cache:warmup` -- or clear it on a
+  YAML-declared field and take the field out of its YAML's hands. The row now
+  keeps the marker it had, whatever the body says, and a new row has none. The
+  rest of the bag is written as before.
 
 ### Added
 

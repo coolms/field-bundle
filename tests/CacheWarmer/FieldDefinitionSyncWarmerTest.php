@@ -22,7 +22,9 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 /**
- * Covers the deletion side of the warmer's ownership contract (#1981).
+ * The warmer refreshes the rows it owns and, since 2026-09-24, never deletes one:
+ * the deletion side of its ownership contract (#1981) is
+ * UndeclaredDefinitionPrunerTest's, run by an explicit command.
  *
  * The upsert side has always had one: a `system: true` row is rebuilt from YAML on
  * every warmup and a user-owned row is left alone. The delete side had none, so a
@@ -47,66 +49,14 @@ final class FieldDefinitionSyncWarmerTest extends TestCase
     private array $nativeFields = [];
 
     /**
-     * The reported defect: YAML gone, `system: true`, so the row is the warmer's
-     * and nothing else will ever clean it up.
+     * A marked row no YAML declares any more stays through a warm-up: deleting it
+     * is `coolms:field:prune-undeclared`'s, an explicit step (2026-09-24).
      */
-    public function testDeletesSystemRowTheYamlNoLongerDeclares(): void
+    public function testAWarmUpNeverDeletes(): void
     {
         $orphan = $this->definition('publiclyAccessible', system: true);
         $this->declareField('title');
         $this->givenExisting($this->definition('title', system: true), $orphan);
-
-        $this->repository->expects(self::once())->method('delete')->with($orphan);
-
-        $this->warmer()->warmUp('/tmp/cache');
-    }
-
-    /**
-     * A row with no `system` marker was authored through the UI. The warmer does not
-     * own it and must not delete it just because no YAML mentions the name -- that is
-     * the normal state of every UI-created field.
-     */
-    public function testKeepsUserOwnedRowTheYamlDoesNotDeclare(): void
-    {
-        $this->declareField('title');
-        $this->givenExisting(
-            $this->definition('title', system: true),
-            $this->definition('operatorField', system: false),
-        );
-
-        $this->repository->expects(self::never())->method('delete');
-
-        $this->warmer()->warmUp('/tmp/cache');
-    }
-
-    /**
-     * The upsert loop refuses to CREATE a row for a Doctrine-mapped column, because
-     * its v_* column would read `extras` and always be NULL. The prune is that rule
-     * read backwards: `vfs_node.description` is such a row, and deleting it would
-     * strip a native column's field from the admin schema.
-     */
-    public function testKeepsSystemRowWhoseNameIsANativeColumn(): void
-    {
-        $this->declareField('title');
-        $this->nativeFields = ['description' => true];
-        $this->givenExisting(
-            $this->definition('title', system: true),
-            $this->definition('description', system: true),
-        );
-
-        $this->repository->expects(self::never())->method('delete');
-
-        $this->warmer()->warmUp('/tmp/cache');
-    }
-
-    /**
-     * An empty config cannot be told apart from a module directory that is missing,
-     * so the alias is skipped whole. Without this, six live `page_variant` rows --
-     * whose YAML directory does not exist -- would be deleted on the next warmup.
-     */
-    public function testPrunesNothingForAnAliasThatDeclaresNoFieldsAtAll(): void
-    {
-        $this->givenExisting($this->definition('contentHash', system: true));
 
         $this->repository->expects(self::never())->method('delete');
 
@@ -121,25 +71,6 @@ final class FieldDefinitionSyncWarmerTest extends TestCase
 
         $this->repository->expects(self::never())->method('delete');
         $this->repository->expects(self::once())->method('save');
-
-        $this->warmer()->warmUp('/tmp/cache');
-    }
-
-    /**
-     * One module dropping a field does not take another module's field for the same
-     * alias with it: the provider merges every `config/modules/*` contribution, so
-     * "declared" is the union.
-     */
-    public function testKeepsSystemRowDeclaredByADifferentModuleForTheSameAlias(): void
-    {
-        $this->declareField('title', module: 'content');
-        $this->declareField('templateId', module: 'document');
-        $this->givenExisting(
-            $this->definition('title', system: true),
-            $this->definition('templateId', system: true),
-        );
-
-        $this->repository->expects(self::never())->method('delete');
 
         $this->warmer()->warmUp('/tmp/cache');
     }
