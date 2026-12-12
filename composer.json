@@ -47,6 +47,7 @@
         "coolms/entity-doctrine": "^2.0",
         "doctrine/doctrine-bundle": "^3.2",
         "phpunit/phpunit": "^12.5",
+        "symfony/asset": "^7.4|^8.0",
         "symfony/framework-bundle": "^8.0",
         "symfony/http-client-contracts": "^3.5",
         "symfony/translation": "^8.0",
