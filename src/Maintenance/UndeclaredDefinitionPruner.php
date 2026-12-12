@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
  * Deletes the field definitions the sync warmer owns whose YAML declaration is
  * gone -- the reconciliation that used to run inside every cache warm-up.
  *
- * !! A CACHE WARM-UP NEVER DELETES DATA (Dmitry, 2026-09-24). Warm-up runs on
+ * !! A CACHE WARM-UP NEVER DELETES DATA. Warm-up runs on
  * every rebuild -- in dev, dozens of times a day since configuration edits rebuild
  * -- and nothing that walks the console registry sees a warmer. The deletion is
  * an explicit step now: `coolms:field:prune-undeclared`, a dry run unless
