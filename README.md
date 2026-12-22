@@ -20,8 +20,8 @@ CoolMS\Field\Bundle\FieldBundle::class => ['all' => true],
 ## What the extension registers
 
 - Doctrine mapping for `CoolMS\Field\Entity`, pointed at `coolms/field-doctrine`'s
-  XML, on an entity manager named **`central`** -- the application needs
-  DoctrineBundle with an entity manager of that name -- and
+  XML, on an entity manager named **`central`** (the application needs
+  DoctrineBundle with an entity manager of that name), and
   `DefinitionInterface` resolved to `Definition`
 - the definition repository, aliased to the domain's contract
 - `coolms:field:definition:create`, `coolms:field:definition:list` and
@@ -52,14 +52,14 @@ The warm-up never deletes. `coolms:field:prune-undeclared` removes a marked row
 whose field its alias's YAML no longer declares; it is a dry run unless given
 `--execute`, and under `--no-interaction` it also needs `--force`. It skips an
 alias whose YAML is gone entirely, so those rows stay until something else
-removes them -- the API's delete, for example.
+removes them, the API's delete for example.
 
 ## Where an override is written
 
 `FieldOverrideStorageRouter` decides, per write: in the `dev` environment, for an
 entity registered by class or alias, a YAML file, so the change can be committed
-with the code; in every other case -- any other environment, or a type that
-exists only at runtime -- the database.
+with the code; in every other case (any other environment, or a type that
+exists only at runtime), the database.
 
 ## Requires
 
