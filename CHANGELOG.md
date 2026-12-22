@@ -9,6 +9,13 @@ Versioning is described in the [CoolMS contributing guide](https://github.com/co
 Every entry in this file was written in the same commit as the change it
 describes. Nothing here is reconstructed.
 
+## Unreleased
+
+### Changed
+
+- API Platform 5.1 is accepted beside 4.1 and later. An application chooses with its own constraint; nothing in the
+  bundle changes for one that stays on 4.
+
 ## 2.0.0-alpha3 - 2026-10-17
 
 ### Changed: every coolms requirement names the release this one is built against
