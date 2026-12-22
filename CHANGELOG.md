@@ -9,7 +9,7 @@ Versioning is described in the [CoolMS contributing guide](https://github.com/co
 Every entry in this file was written in the same commit as the change it
 describes. Nothing here is reconstructed.
 
-## Unreleased
+## 2.0.0-alpha4 - 2026-12-22
 
 ### Changed
 
