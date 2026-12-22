@@ -22,7 +22,7 @@
     "require": {
         "php": "^8.5",
         "ext-simplexml": "*",
-        "api-platform/core": "^4.1 || ^5.0",
+        "api-platform/core": "^4.1 || ^5.1",
         "coolms/core": "^2.0.0-alpha4",
         "coolms/core-bundle": "^2.0.0-alpha7",
         "coolms/core-application": "^2.0.0-alpha3",
